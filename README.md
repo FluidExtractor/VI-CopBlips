@@ -143,7 +143,8 @@ The settings are at the top of `VI-CopBlips.cpp`. Change them and [build](#for-d
 - It never touches your save files. A log is written to `mods\VI-CopBlips.log`.
 - **VISE version:** it doesn't hook the game itself. It runs on VISE's script tick and calls the game through VISE's
   native dispatcher, so it works alongside your other VISE plugins. It first asks VISE which game build is running and
-  does nothing (with a warning in VISE's log) on anything other than 1.0.2.1.
+  does nothing (with a warning in VISE's log) on anything other than 1.0.2.1. It still looks for police ten times a
+  second, but moves the dots on every game frame, so they glide.
 
 </details>
 

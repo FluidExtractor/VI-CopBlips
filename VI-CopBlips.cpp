@@ -15,7 +15,7 @@ using rt::Vec3;
 // ---- settings ----
 static const float RangeMeters = 200.0f;  // only cops this close get a dot
 static const int MaxBlips = 40;
-static const ULONGLONG StepMs = 100;      // how often dots follow their cop
+static const ULONGLONG StepMs = 100;      // how often cops are looked for; the VISE version moves the dots every frame
 static const ULONGLONG FlashMs = 500;     // red/blue switch interval
 static const float BigDotScale = 1.4f;    // size of the shared dot for cops in one vehicle
 // ------------------
@@ -81,6 +81,7 @@ struct Slot {
     bool big = false;        // the blip is scaled up for a group
 };
 std::vector<Slot> g_slots;
+std::uintptr_t g_slot_states = 0;  // the pool's state words, as the last step found them
 bool g_red = true;
 int g_replaced = 0;  // dots that stopped moving and were made again, for the log
 
@@ -131,6 +132,7 @@ void step(ULONGLONG now) {
     static std::vector<std::uint32_t> states;
     states.resize(capacity);
     if (!rt::read_memory(slots, states.data(), states.size() * 4)) return;
+    g_slot_states = slots;
     if (g_slots.size() != capacity) {
         remove_all();
         g_slots.assign(capacity, Slot{});
@@ -227,10 +229,23 @@ void step(ULONGLONG now) {
 #ifdef COPBLIPS_VISE
 vise_handle_t g_tick_handle{};
 
+// Runs on the ticks between two steps. VISE ticks once per game frame, so moving the dots here makes them
+// glide instead of jumping every StepMs. New, dead and far cops, and dots that can't be moved, wait for the step.
+void follow() {
+    for (std::size_t i = 0; i < g_slots.size(); ++i) {
+        const Slot& s = g_slots[i];
+        if (!s.blip) continue;
+        // the ped may be gone since the last step; then its dot stays put until the step removes it
+        std::uint32_t state = 0;
+        if (!rt::read_memory(g_slot_states + i * 4, &state, 4) || (state & kStableStateBits) != s.state) continue;
+        rt::call<bool>(SET_BLIP_COORDS, std::uint32_t(s.blip), rt::call<Vec3>(GET_ENTITY_COORDS, s.ped, true));
+    }
+}
+
 void VISE_CALL tick(void*, double) {
     static ULONGLONG next_step = 0;
     const ULONGLONG now = GetTickCount64();
-    if (now < next_step) return;
+    if (now < next_step) return follow();
     next_step = now + StepMs;
     step(now);
 }
