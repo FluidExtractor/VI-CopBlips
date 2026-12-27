@@ -50,7 +50,7 @@
 - **Police cars:** cops in the same car share one bigger dot. When they get out, each gets their own small dot.
 - **Gone when it's over:** a dot disappears when its cop dies or moves out of range.
 - **Minimap only:** nothing is drawn over the cops themselves in the world.
-- **Tiny cost:** about 0.02 ms per update, ten updates a second.
+- **Tiny cost:** about 0.02 ms per police search, ten a second, plus a quick move of each dot every frame.
 - **One DLL:** drop it in, no other mods needed. It never touches your save files.
 
 ---
@@ -137,14 +137,14 @@ The settings are at the top of `VI-CopBlips.cpp`. Change them and [build](#for-d
 
 <br>
 
-- Ten times a second, it looks for police in the game's list of people and moves their dots.
+- Ten times a second, it looks for police in the game's list of people. In between, it moves their dots on every
+  game frame, so they glide instead of jumping.
 - Each person is checked once, when they appear, so the work per update stays tiny: about 0.02 ms in testing.
 - The dots are the game's own map blips, with the game's person-dot style and its red and blue colours.
 - It never touches your save files. A log is written to `mods\VI-CopBlips.log`.
 - **VISE version:** it doesn't hook the game itself. It runs on VISE's script tick and calls the game through VISE's
   native dispatcher, so it works alongside your other VISE plugins. It first asks VISE which game build is running and
-  does nothing (with a warning in VISE's log) on anything other than 1.0.2.1. It still looks for police ten times a
-  second, but moves the dots on every game frame, so they glide.
+  does nothing (with a warning in VISE's log) on anything other than 1.0.2.1.
 
 </details>
 
@@ -245,6 +245,7 @@ This creates `VI-CopBlips.asi` for the runner's `plugins` folder.
 - **[ragetools/vi-natives](https://github.com/ragetools/vi-natives):** native names and argument layouts.
 - The game-calling runtime comes from **[VI Trainer](https://github.com/IkBrian/VI-Trainer)**.
 - The VISE version was contributed by **[OGShotz](https://github.com/OGShotz)**.
+- Smooth, every-frame dot movement was contributed by **[FluidExtractor](https://github.com/FluidExtractor)**.
 - See [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) for all licenses.
 - Made by **[IkBrian](https://github.com/IkBrian)**.
 

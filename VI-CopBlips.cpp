@@ -15,7 +15,7 @@ using rt::Vec3;
 // ---- settings ----
 static const float RangeMeters = 200.0f;  // only cops this close get a dot
 static const int MaxBlips = 40;
-static const ULONGLONG StepMs = 100;      // how often cops are looked for; the VISE version moves the dots every frame
+static const ULONGLONG StepMs = 100;      // how often cops are looked for; the dots move every frame
 static const ULONGLONG FlashMs = 500;     // red/blue switch interval
 static const float BigDotScale = 1.4f;    // size of the shared dot for cops in one vehicle
 // ------------------
@@ -226,10 +226,7 @@ void step(ULONGLONG now) {
     }
 }
 
-#ifdef COPBLIPS_VISE
-vise_handle_t g_tick_handle{};
-
-// Runs on the ticks between two steps. VISE ticks once per game frame, so moving the dots here makes them
+// Runs on the ticks between two steps. Both versions tick once per game frame, so moving the dots here makes them
 // glide instead of jumping every StepMs. New, dead and far cops, and dots that can't be moved, wait for the step.
 void follow() {
     for (std::size_t i = 0; i < g_slots.size(); ++i) {
@@ -241,6 +238,9 @@ void follow() {
         rt::call<bool>(SET_BLIP_COORDS, std::uint32_t(s.blip), rt::call<Vec3>(GET_ENTITY_COORDS, s.ped, true));
     }
 }
+
+#ifdef COPBLIPS_VISE
+vise_handle_t g_tick_handle{};
 
 void VISE_CALL tick(void*, double) {
     static ULONGLONG next_step = 0;
@@ -321,7 +321,8 @@ void tick(void* thread) {
         owner = thread;
         owner_seen = now;
     }
-    if (now < next_step || !rt::script_ready()) return;
+    if (!rt::script_ready()) return;
+    if (now < next_step) return follow();
     next_step = now + StepMs;
     step(now);
 }
